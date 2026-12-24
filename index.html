@@ -31,6 +31,42 @@ bind();}
 function drawHistory(){let all=data().filter(x=>x.gross||x.net),player=$("historyPlayer")?.value||"all",outing=$("historyOuting")?.value||"all";let filtered=all.filter(x=>(player==="all"||x.player===player)&&(outing==="all"||Number(x.outing_id)===Number(outing)));let groups=[...new Set(filtered.map(x=>Number(x.outing_id)))].sort((a,b)=>b-a);let target=$("historyResults");if(!target)return;if(!groups.length){target.innerHTML=`<div class="empty">No scorecards match those filters yet.</div>`;return}target.innerHTML=groups.map(id=>{let list=filtered.filter(x=>Number(x.outing_id)===id).sort((a,b)=>N.indexOf(a.player)-N.indexOf(b.player));let dateList=[...new Set(list.map(x=>x.date_played).filter(Boolean))];let dateLabel=dateList.length?dateList.join(", "):"Date not entered";return `<details class="history-group"><summary><span><b>OUTING ${String(id).padStart(2,"0")} · ${esc(S[id-1][0])}</b><br><span class="muted small">${esc(dateLabel)} · ${list.length} of 4 player scorecards</span></span><span class="gold">${list.reduce((a,x)=>a+pts(x),0)} pts total　⌄</span></summary><div class="tablewrap"><table><thead><tr><th>Player</th><th>Gross</th><th>Net</th><th>Finish</th><th>Birdies</th><th>Eagles</th><th>HIO</th><th>Team</th><th>Points</th></tr></thead><tbody>${list.map(x=>`<tr><td>${esc(x.player)}</td><td>${x.gross??"—"}</td><td>${x.net??"—"}</td><td>${x.finish_place?(["","1st","2nd","3rd","4th"][x.finish_place]):"—"}</td><td>${Number(x.birdies||0)}</td><td>${Number(x.eagles||0)}</td><td>${Number(x.holes_in_one||0)}</td><td>${x.team_result?esc(x.team_result):"—"}</td><td>${pts(x)}</td></tr>`).join("")}</tbody></table></div></details>`}).join("")}
 function bind(){document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));if($("save"))$("save").onclick=save;if($("connect"))$("connect").onclick=connect;}
 function go(v){view=v;render();}
+  async function deleteScorecard(id){
+  if(!client || !session){
+    alert("You must be signed in to delete a scorecard.");
+    return;
+  }
+
+  const scorecard=rows.find(x=>Number(x.id)===Number(id));
+  if(!scorecard)return alert("Scorecard not found.");
+
+  const outing=Number(scorecard.outing_id);
+  const confirmed=confirm(
+    `Permanently delete ${scorecard.player}'s scorecard for Outing ${outing} — ${S[outing-1][0]}?`
+  );
+
+  if(!confirmed)return;
+
+  const {data,error}=await client
+    .from("scorecards")
+    .delete()
+    .eq("id",id)
+    .select("id");
+
+  if(error){
+    alert("Delete failed: "+error.message);
+    return;
+  }
+
+  if(!data?.length){
+    alert("No scorecard was deleted. Check your permissions.");
+    return;
+  }
+
+  await load();
+  render();
+  alert("Scorecard deleted successfully.");
+}
 document.querySelector(".tabs").onclick=e=>{let b=e.target.closest("[data-view]");if(b)go(b.dataset.view)};
 async function save(){let r={outing_id:+$("o").value,player:$("p").value,date_played:$("date").value||null,finish_place:$("finish").value?+$("finish").value:null,gross:$("gross").value?+$("gross").value:null,net:$("net").value?+$("net").value:null,birdies:+$("birdies").value,eagles:+$("eagles").value,holes_in_one:+$("aces").value,team_result:$("team").value||null};if(!r.gross&&!r.net){$("msg").textContent="Enter a gross or net score.";return}if(client){if(!session){$("msg").textContent="Sign in before saving.";return}let {error}=await client.from("scorecards").upsert(r,{onConflict:"outing_id,player"});if(error){$("msg").textContent=error.message;return}await load()}else{demo=demo.filter(x=>x.outing_id!==r.outing_id||x.player!==r.player);demo.push(r)}render();}
 async function load(){let {data,error}=await client.from("scorecards").select("*");if(!error)rows=data||[]}
