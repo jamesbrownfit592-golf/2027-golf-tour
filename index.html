@@ -20,7 +20,38 @@ function data(){return client?rows:demo}
 function standings(){return N.map(name=>{let r=data().filter(x=>x.player===name);return{name,points:r.reduce((a,x)=>a+pts(x),0),rounds:r.filter(x=>x.gross||x.net).length,birdies:r.reduce((a,x)=>a+Number(x.birdies||0),0)}}).sort((a,b)=>b.points-a.points)}
 function table(a){return `<div class="tablewrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Rounds</th><th>Birdies</th><th>Points</th><th>Action</th></tr></thead><tbody>${a.map((x,i)=>`<tr><td>${i+1}</td><td class="player">${x.name}</td><td>${x.rounds}</td><td>${x.birdies}</td><td>${x.points}</td></tr>`).join("")}</tbody></table></div>`}
 function render(){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.view===view));let s=standings(),d=data(),done=d.filter(x=>x.gross||x.net).length;
-if(view==="home")$("main").innerHTML=`<div class="grid stats"><div class="stat"><small>SEASON OUTINGS</small><strong>20</strong><span class="muted small">Four championship Majors</span></div><div class="stat"><small>SCORECARDS ENTERED</small><strong>${done}</strong><span class="muted small">Out of 80 player rounds</span></div><div class="stat"><small>POINTS LEADER</small><strong>${s[0].name}</strong><span class="muted small">${s[0].points} season points</span></div><div class="stat"><small>BIRDIE LEADER</small><strong>${[...s].sort((a,b)=>b.birdies-a.birdies)[0].name}</strong><span class="muted small">${Math.max(...s.map(x=>x.birdies))} birdies</span></div></div><div class="grid two"><section><h2 class="section">Season leaderboard</h2>${table(s)}</section><section class="feature"><div class="gold small">MAJOR CHAMPIONSHIP CALENDAR</div><h2>Four tests.<br>Double the stakes.</h2><p class="muted">The Masters · U.S. Open · The Open Championship · PGA Championship</p><button data-go="schedule">View tournament center</button></section></div>`;
+if(view==="home")$("main").innerHTML=`
+<div class="hero" style="
+background:linear-gradient(90deg,rgba(5,25,16,.88),rgba(5,25,16,.2)),
+url('https://api.betspertsgolf.com/raw-forum/wp-content/uploads/2023/04/maxresdefault-2-1.jpg');
+background-size:cover;
+background-position:center;
+padding:75px 40px;
+border-radius:16px;
+margin-bottom:24px;
+color:white;">
+<div class="gold small">WELCOME TO THE 2027 SEASON</div>
+<h1 style="font-size:clamp(38px,6vw,68px);margin:15px 0;">
+2027 Golf Tour
+</h1>
+<p style="font-size:19px;">Great Golf. Good Friends. Lasting Memories.</p>
+<button data-go="leaderboard">View Leaderboard →</button>
+</div>
+<div class="grid stats">
+<div class="stat"><small>SEASON OUTINGS</small><strong>20</strong><span class="muted small">Four championship Majors</span></div>
+<div class="stat"><small>SCORECARDS ENTERED</small><strong>${done}</strong><span class="muted small">Out of 80 player rounds</span></div>
+<div class="stat"><small>POINTS LEADER</small><strong>${s[0].name}</strong><span class="muted small">${s[0].points} season points</span></div>
+<div class="stat"><small>BIRDIE LEADER</small><strong>${[...s].sort((a,b)=>b.birdies-a.birdies)[0].name}</strong><span class="muted small">${Math.max(...s.map(x=>x.birdies))} birdies</span></div>
+</div>
+<div class="grid two">
+<section><h2 class="section">Season leaderboard</h2>${table(s)}</section>
+<section class="feature">
+<div class="gold small">MAJOR CHAMPIONSHIP CALENDAR</div>
+<h2>Four tests.<br>Double the stakes.</h2>
+<p class="muted">The Masters · U.S. Open · The Open Championship · PGA Championship</p>
+<button data-go="schedule">View tournament center</button>
+</section>
+</div>`;
 if(view==="leader")$("main").innerHTML=`<h2 class="section">Season standings</h2><p class="muted small">Points are awarded to each player, including during team events.</p>${table(s)}<div class="grid two" style="margin-top:18px"><div class="card"><h3>Regular / Major finish points</h3><p class="muted small">1st: 10 / 20 · 2nd: 7 / 14 · 3rd: 5 / 10 · 4th: 3 / 6</p><p class="muted small">Birdie: 1 / 2 · Eagle: 3 · Hole-in-one: 10</p></div><div class="card"><h3>Team event points</h3><p class="muted small">Winning team: 10 points per player. Losing team: 7 points per player. Individual achievement bonuses belong to the golfer who earned them.</p></div></div><h2 class="section">Monthly race</h2><p class="muted small">Monthly totals use the actual date played entered on each scorecard.</p><div class="empty">Monthly standings populate as dated scorecards are entered.</div>`;
 if(view==="schedule")$("main").innerHTML=`<h2 class="section">Tournament center</h2><p class="muted small">Outing order stays fixed if dates move or rounds are postponed.</p><div class="schedule">${S.map((x,i)=>`<div class="outing ${x[1]==="Major"?"major":""}"><div class="num">${String(i+1).padStart(2,"0")}</div><div><b>${x[0]} ${x[1]==="Major"?"✦ MAJOR":""}</b><div class="muted small">${x[1]==="Major"?"Individual net stroke play · Double points":x[1]==="2v2"?"Team event · Play your own ball":"Individual competition"}</div></div><span class="muted small">${x[1]}</span></div>`).join("")}</div><h2 class="section">Balanced team rotation</h2><div class="grid">${P.map((x,i)=>`<div class="card"><b>PAIRING ${"ABC"[i]}</b><p>${x[0]} <span class="muted">vs.</span> ${x[1]}</p></div>`).join("")}</div>`;
 if(view==="scores")$("main").innerHTML=`<h2 class="section">Scorecard submission</h2><div class="notice">${client?"Cloud connected. Sign in to save shared scorecards.":"Demo mode: these entries stay in this browser until Supabase is connected. Use Connection Setup for shared, persistent data."}</div><div class="card" style="margin-top:14px"><div class="form" id="scoreform"><div class="field"><label>Outing</label><select id="o">${S.map((x,i)=>`<option value="${i+1}">${String(i+1).padStart(2,"0")} · ${x[0]}</option>`).join("")}</select></div><div class="field"><label>Player</label><select id="p">${N.map(x=>`<option>${x}</option>`)}</select></div><div class="field"><label>Date played</label><input id="date" type="date" value="2027-01-01"></div><div class="field"><label>Finish place</label><select id="finish"><option value="">Not set</option><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="4">4th</option></select></div><div class="field"><label>Gross</label><input id="gross" type="number" min="1" max="200"></div><div class="field"><label>Net</label><input id="net" type="number" min="1" max="200"></div><div class="field"><label>Birdies</label><input id="birdies" type="number" min="0" max="18" value="0"></div><div class="field"><label>Eagles</label><input id="eagles" type="number" min="0" max="18" value="0"></div><div class="field"><label>Hole-in-ones</label><input id="aces" type="number" min="0" max="4" value="0"></div><div class="field"><label>Team result</label><select id="team"><option value="">None</option><option value="win">Win (+10)</option><option value="loss">Loss (+7)</option></select></div></div><div class="row"><button id="save">Save scorecard</button></div><p id="msg" class="muted small"></p></div><h2 class="section">Recent scorecards</h2>${d.length?`<div class="tablewrap"><table><thead><tr><th>Outing</th><th>Date</th><th>Player</th><th>Gross</th><th>Net</th><th>Points</th></tr></thead><tbody>${d.map(x=>`<tr><td>${x.outing_id} · ${S[x.outing_id-1][0]}</td><td>${esc(x.date_played||"—")}</td><td>${x.player}</td><td>${x.gross||"—"}</td><td>${x.net||"—"}</td><td>${pts(x)}</td><td>${session?`<button class="ghost" onclick="deleteScorecard(${x.id})">Delete</button>`:"—"}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No scorecards entered yet.</div>`}`;
