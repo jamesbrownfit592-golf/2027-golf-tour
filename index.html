@@ -97,7 +97,7 @@ function go(v){view=v;render();}
   await load();
   render();
   alert("Scorecard deleted successfully.");
-}
+};
 document.querySelector(".tabs").onclick=e=>{let b=e.target.closest("[data-view]");if(b)go(b.dataset.view)};
 async function save(){let r={outing_id:+$("o").value,player:$("p").value,date_played:$("date").value||null,finish_place:$("finish").value?+$("finish").value:null,gross:$("gross").value?+$("gross").value:null,net:$("net").value?+$("net").value:null,birdies:+$("birdies").value,eagles:+$("eagles").value,holes_in_one:+$("aces").value,team_result:$("team").value||null};if(!r.gross&&!r.net){$("msg").textContent="Enter a gross or net score.";return}if(client){if(!session){$("msg").textContent="Sign in before saving.";return}let {error}=await client.from("scorecards").upsert(r,{onConflict:"outing_id,player"});if(error){$("msg").textContent=error.message;return}await load()}else{demo=demo.filter(x=>x.outing_id!==r.outing_id||x.player!==r.player);demo.push(r)}render();}
 async function load(){let {data,error}=await client.from("scorecards").select("*");if(!error)rows=data||[]}
